@@ -1,0 +1,202 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: 'Fraunces', Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Continuous Photonic Atmosphere Tokens (driven directly at 60fps with zero React re-renders) */
+    --atmo-bg: rgb(238, 237, 233);
+    --atmo-canvas-sheen: radial-gradient(ellipse 76% 44% at 50% -4%, rgba(255, 253, 246, 0.55), transparent 72%);
+    --atmo-header-bg: rgba(238, 237, 233, 0.84);
+    --atmo-surface: rgba(248, 247, 244, 0.76);
+    --atmo-surface-solid: rgb(248, 247, 244);
+    --atmo-border: rgba(20, 22, 28, 0.095);
+    --atmo-fg: rgb(20, 21, 26);
+    --atmo-fg-secondary: rgb(72, 74, 84);
+    --atmo-fg-muted: rgb(108, 111, 122);
+    --atmo-accent-text: rgb(176, 94, 18);
+    --atmo-accent-rim: rgb(255, 174, 42);
+    --atmo-ambient-glow: rgba(255, 174, 42, 0.54);
+    --atmo-control-track: rgba(20, 22, 28, 0.048);
+    --atmo-control-active-bg: rgb(22, 23, 28);
+    --atmo-control-active-fg: rgb(252, 252, 250);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    background-color: var(--atmo-bg);
+    color: var(--atmo-fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: clip;
+    background-color: var(--atmo-bg);
+    color: var(--atmo-fg);
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Continuous theme utility classes — zero CSS transition lag fighting JS spring physics */
+.atmo-canvas {
+  background-color: var(--atmo-bg);
+  background-image: var(--atmo-canvas-sheen);
+  color: var(--atmo-fg);
+}
+
+.atmo-header {
+  background-color: var(--atmo-header-bg);
+  border-color: var(--atmo-border);
+}
+
+.atmo-surface {
+  background-color: var(--atmo-surface);
+  border-color: var(--atmo-border);
+}
+
+.atmo-surface-solid {
+  background-color: var(--atmo-surface-solid);
+  border-color: var(--atmo-border);
+}
+
+.atmo-border {
+  border-color: var(--atmo-border);
+}
+
+.atmo-fg {
+  color: var(--atmo-fg);
+}
+
+.atmo-fg-secondary {
+  color: var(--atmo-fg-secondary);
+}
+
+.atmo-fg-muted {
+  color: var(--atmo-fg-muted);
+}
+
+.atmo-accent-text {
+  color: var(--atmo-accent-text);
+}
+
+.atmo-control-track {
+  background-color: var(--atmo-control-track);
+  border-color: var(--atmo-border);
+}
+
+.atmo-btn-active {
+  background-color: var(--atmo-control-active-bg);
+  color: var(--atmo-control-active-fg);
+}
+
+/* Layered architectural surface texture + studio sheen */
+.surface-grain {
+  background-image:
+    var(--atmo-canvas-sheen),
+    radial-gradient(rgba(128, 128, 128, 0.04) 1px, transparent 0);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+/* Smooth radial ambient wash behind the hero switch & active stage */
+.hero-ambient-halo {
+  background: radial-gradient(closest-side, var(--atmo-ambient-glow), transparent 74%);
+  will-change: opacity, transform;
+}
+
+/* Choreographed Gallery Motion Curves (compositor-only GPU transforms & opacity) */
+@keyframes stageEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.986);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes titleReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-stage-enter {
+  animation: stageEnter 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-title-reveal {
+  animation: titleReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tactile micro-lift for gallery index cards and controls */
+.gallery-card {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.gallery-card:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.nav-link-glide {
+  position: relative;
+}
+
+.nav-link-glide::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.65;
+}
+
+.nav-link-glide:hover::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-stage-enter,
+  .animate-title-reveal {
+    animation: none;
+  }
+  .gallery-card:hover {
+    transform: none;
+  }
+}

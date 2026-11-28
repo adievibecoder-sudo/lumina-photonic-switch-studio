@@ -1,0 +1,6 @@
+{
+  "name": "Lumina — Tactile Photonic Switch Studio",
+  "description": "An elevated tactile day/night particle switch, ten craft elevations, and a unified photonic field abstraction playground.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
