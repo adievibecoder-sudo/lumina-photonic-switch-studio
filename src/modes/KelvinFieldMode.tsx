@@ -8,6 +8,7 @@ import {
   lerp,
   lerpRgb,
   rgbToCss,
+  shouldSuppressSyntheticClick,
   smootherstep,
   stepSpring,
 } from '../engine/spring';
@@ -15,6 +16,7 @@ import { acousticEngine } from '../engine/sound';
 
 interface ModeProps {
   targetPhi: number;
+  themeVersion?: number;
   onChangeTarget: (next: number) => void;
   soundEnabled: boolean;
 }
@@ -73,6 +75,7 @@ function describeKelvin(kelvin: number): string {
 
 export const KelvinFieldMode: React.FC<ModeProps> = ({
   targetPhi,
+  themeVersion = 0,
   onChangeTarget,
   soundEnabled,
 }) => {
@@ -97,7 +100,7 @@ export const KelvinFieldMode: React.FC<ModeProps> = ({
   const dragMovedRef = useRef(false);
   const dragStartXRef = useRef(0);
   const dragStartPhiRef = useRef(targetPhi);
-  const handledPointerRef = useRef(false);
+  const lastPointerCommitRef = useRef(0);
   const isScrubbingBarRef = useRef(false);
 
   const TRACK_W = 264;
@@ -124,7 +127,7 @@ export const KelvinFieldMode: React.FC<ModeProps> = ({
     if (Math.abs(prev - targetPhi) > 0.04) {
       emitRipple(lerp(0.58, 0.42, targetPhi), 0.42, targetPhi);
     }
-  }, [targetPhi]);
+  }, [targetPhi, themeVersion]);
 
   useEffect(() => {
     let rafId = 0;
@@ -484,7 +487,7 @@ export const KelvinFieldMode: React.FC<ModeProps> = ({
     if (!isDraggingSwitchRef.current) return;
     isDraggingSwitchRef.current = false;
     if (cancelled) return;
-    handledPointerRef.current = true;
+    lastPointerCommitRef.current = performance.now();
     if (dragMovedRef.current) {
       const settled = Number(clamp(springRef.current.value, 0, 1).toFixed(3));
       if (soundEnabled) acousticEngine.playDetent(settled >= 0.5);
@@ -499,8 +502,7 @@ export const KelvinFieldMode: React.FC<ModeProps> = ({
   };
 
   const handleSwitchClick = () => {
-    if (handledPointerRef.current) {
-      handledPointerRef.current = false;
+    if (shouldSuppressSyntheticClick(lastPointerCommitRef.current, performance.now())) {
       return;
     }
     const next = targetPhi >= 0.5 ? 0 : 1;

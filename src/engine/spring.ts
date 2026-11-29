@@ -222,12 +222,14 @@ export function interpolateAtmosphere(phi: number, enableTwilightCurve: boolean 
   const borderRgb = lerpRgb({ r: 20, g: 22, b: 28 }, { r: 255, g: 253, b: 248 }, inkBlend);
   const borderAlpha = lerp(0.095, 0.125, inkBlend) + grayBell * 0.055;
 
-  const controlActiveBgRgb = lerpRgb(
-    { r: 22, g: 23, b: 28 },
-    lerpRgb({ r: 246, g: 247, b: 252 }, { r: 248, g: 246, b: 241 }, grayBell),
-    inkBlend
-  );
-  const controlActiveFgRgb = lerpRgb({ r: 252, g: 252, b: 250 }, { r: 22, g: 24, b: 30 }, inkBlend);
+  // Crisp high-contrast crossover so active pill text NEVER crosses through unreadable gray-on-gray mid-transition
+  const activePillLight = t >= 0.21;
+  const controlActiveBgRgb = activePillLight
+    ? lerpRgb({ r: 246, g: 247, b: 252 }, { r: 248, g: 246, b: 241 }, grayBell)
+    : { r: 22, g: 23, b: 28 };
+  const controlActiveFgRgb = activePillLight
+    ? { r: 20, g: 22, b: 28 }
+    : { r: 252, g: 252, b: 250 };
 
   // Dual-layer architectural lighting sheen:
   // Overhead gallery warm-champagne pool + subtle bottom atmospheric edge depth for museum-grade Gray Mode
@@ -499,3 +501,38 @@ export function computeSkyPalette(nightProgress: number): SkyDioramaPalette {
     backdropPhi: smootherstep(t),
   };
 }
+
+export type ThemeRegime = 'light' | 'gray' | 'dark';
+
+/**
+ * Maps continuous atmosphere phi in [0, 1] into its 3 canonical studio regimes:
+ * Light Day (< 0.28), Titanium Gray [0.28, 0.72], Lunar Night (> 0.72).
+ */
+export function phiToThemeRegime(phi: number): ThemeRegime {
+  const clamped = clamp(phi, 0, 1);
+  if (clamped < 0.28) return 'light';
+  if (clamped > 0.72) return 'dark';
+  return 'gray';
+}
+
+/**
+ * Deterministic binary Day <-> Night toggle target from any continuous phi (including Gray).
+ */
+export function resolveToggleNextPhi(currentPhi: number): number {
+  return clamp(currentPhi, 0, 1) >= 0.5 ? 0 : 1;
+}
+
+/**
+ * Time-window guard preventing a synthetic click event immediately following pointerup
+ * from double-firing a toggle, without ever permanently swallowing a later click.
+ */
+export function shouldSuppressSyntheticClick(
+  lastPointerCommitMs: number,
+  nowMs: number,
+  windowMs = 180
+): boolean {
+  if (lastPointerCommitMs <= 0) return false;
+  const elapsed = nowMs - lastPointerCommitMs;
+  return elapsed >= 0 && elapsed < windowMs;
+}
+

@@ -11,6 +11,7 @@ import {
   resolveSnapTarget,
   RGB,
   rgbToCss,
+  shouldSuppressSyntheticClick,
   smootherstep,
   stepSpring,
 } from '../engine/spring';
@@ -28,6 +29,8 @@ export interface PhotonicTelemetry {
 interface PhotonicSwitchProps {
   /** Target scalar: 0 = Day (right), 1 = Night (left) */
   targetPhi: number;
+  /** Optional monotonic version counter to guarantee re-sync even when targetPhi value repeats */
+  themeVersion?: number;
   onChangeTarget: (nextTarget: number) => void;
   /** Optional continuous live callback (driven inside rAF; consumer should write DOM refs, not setState) */
   onLiveFieldChange?: (telemetry: PhotonicTelemetry) => void;
@@ -132,6 +135,7 @@ function drawSquirclePath(
 
 export const PhotonicSwitch: React.FC<PhotonicSwitchProps> = ({
   targetPhi,
+  themeVersion = 0,
   onChangeTarget,
   onLiveFieldChange,
   syncDocumentTheme = false,
@@ -148,6 +152,7 @@ export const PhotonicSwitch: React.FC<PhotonicSwitchProps> = ({
   const travel = dim.trackW - dim.thumbSize - dim.pad * 2;
 
   const containerRef = useRef<HTMLButtonElement | null>(null);
+  const pulseRingRef = useRef<HTMLDivElement | null>(null);
   const particleCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const rimCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const causticRef = useRef<HTMLDivElement | null>(null);
@@ -167,9 +172,33 @@ export const PhotonicSwitch: React.FC<PhotonicSwitchProps> = ({
   const syncDocRef = useRef(syncDocumentTheme);
   const isVisibleRef = useRef(true);
 
+  const triggerPulse = (nextPhi: number) => {
+    const el = pulseRingRef.current;
+    if (!el) return;
+    const ringColor =
+      nextPhi < 0.28
+        ? 'rgba(245, 179, 66, 0.58)'
+        : nextPhi > 0.72
+          ? 'rgba(124, 152, 255, 0.62)'
+          : 'rgba(205, 194, 174, 0.54)';
+    el.style.borderColor = ringColor;
+    el.style.boxShadow = `0 0 28px ${ringColor}`;
+    el.animate(
+      [
+        { opacity: 0.9, transform: 'scale(0.96)' },
+        { opacity: 0, transform: 'scale(1.16)' },
+      ],
+      { duration: 540, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+    );
+  };
+
   useEffect(() => {
+    const prev = targetRef.current;
     targetRef.current = targetPhi;
-  }, [targetPhi]);
+    if (Math.abs(prev - targetPhi) > 0.02) {
+      triggerPulse(targetPhi);
+    }
+  }, [targetPhi, themeVersion]);
 
   useEffect(() => {
     flagsRef.current = flags;
@@ -207,7 +236,7 @@ export const PhotonicSwitch: React.FC<PhotonicSwitchProps> = ({
   const smoothAngleRef = useRef(18);
   const smoothTiltRef = useRef({ x: 0, y: 0 });
   const lastDarkClassRef = useRef<boolean | null>(null);
-  const pointerHandledClickRef = useRef(false);
+  const lastPointerCommitRef = useRef(0);
 
   // Dirty-check caches so settled idle frames do ZERO DOM mutations and ZERO rim redraws
   const lastDocPhiRef = useRef(-1);
@@ -674,19 +703,20 @@ export const PhotonicSwitch: React.FC<PhotonicSwitchProps> = ({
     if (flags.pressDetentAudio && soundEnabled) {
       acousticEngine.playDetent(nextTarget >= 0.5);
     }
-    pointerHandledClickRef.current = true;
+    lastPointerCommitRef.current = performance.now();
+    triggerPulse(nextTarget);
     onChangeTarget(nextTarget);
   };
 
   const handleClick = () => {
-    if (pointerHandledClickRef.current) {
-      pointerHandledClickRef.current = false;
+    if (shouldSuppressSyntheticClick(lastPointerCommitRef.current, performance.now())) {
       return;
     }
     const next = targetPhi >= 0.5 ? 0 : 1;
     if (flags.pressDetentAudio && soundEnabled) {
       acousticEngine.playDetent(next >= 0.5);
     }
+    triggerPulse(next);
     onChangeTarget(next);
   };
 
@@ -737,6 +767,14 @@ export const PhotonicSwitch: React.FC<PhotonicSwitchProps> = ({
       }}
       className="relative select-none touch-none cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:focus-visible:ring-indigo-400 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
     >
+      {/* Expanding photonic pulse ring on toggle commit */}
+      <div
+        ref={pulseRingRef}
+        aria-hidden="true"
+        style={{ borderRadius: dim.trackRadius + 4 }}
+        className="pointer-events-none absolute -inset-1 border-2 opacity-0"
+      />
+
       {/* Track inner recessed hairline rim */}
       <div
         aria-hidden="true"

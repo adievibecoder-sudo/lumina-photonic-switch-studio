@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { ALL_ELEVATED_FLAGS, MaterialPreset } from './data/elevations';
 import { PhotonicSwitch } from './components/PhotonicSwitch';
@@ -63,7 +63,7 @@ const EXHIBITION_MODES: ExhibitionMode[] = [
     num: '03',
     shortLabel: 'Swarm Repaint',
     title: 'Particle Swarm Repaint',
-    caption: 'Six kinetic particle repaint engines',
+    caption: 'Eight kinetic particle repaint engines',
   },
   {
     id: 'liquid-ink',
@@ -106,15 +106,79 @@ export default function App() {
   // Continuous atmospheric field phi in [0, 1]: 0 = Day, 0.5 = Gray, 1 = Night
   const [activeModeIndex, setActiveModeIndex] = useState<number>(0);
   const [targetPhi, setTargetPhi] = useState<number>(0);
+  const [themeVersion, setThemeVersion] = useState<number>(0);
   const [material, setMaterial] = useState<MaterialPreset>('ceramic');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [referenceOpen, setReferenceOpen] = useState<boolean>(false);
+  const [apertureWave, setApertureWave] = useState<{
+    id: number;
+    x: string;
+    y: string;
+    tone: 'day' | 'gray' | 'night';
+    style: 'ink' | 'kelvin';
+  } | null>(null);
 
   const activeMode = EXHIBITION_MODES[activeModeIndex];
+  const activeModeIdRef = useRef<ModeId>(activeMode.id);
+  activeModeIdRef.current = activeMode.id;
+  const targetPhiRef = useRef<number>(targetPhi);
+  targetPhiRef.current = targetPhi;
+
   const activeThemeIndex = targetPhi < 0.28 ? 0 : targetPhi > 0.72 ? 2 : 1;
   const activeMaterialIndex = MATERIAL_OPTIONS.findIndex((m) => m.id === material);
   const studioPhaseLabel =
     activeThemeIndex === 0 ? 'Solar Day' : activeThemeIndex === 2 ? 'Lunar Night' : 'Titanium Gray';
+  const activeThemeAccentGlow =
+    activeThemeIndex === 0
+      ? '0 2px 12px rgba(245, 179, 66, 0.34), inset 0 1px 0 rgba(255,255,255,0.45)'
+      : activeThemeIndex === 2
+        ? '0 2px 14px rgba(124, 152, 255, 0.38), inset 0 1px 0 rgba(255,255,255,0.22)'
+        : '0 2px 12px rgba(196, 178, 150, 0.32), inset 0 1px 0 rgba(255,255,255,0.28)';
+
+  const triggerApertureWave = useCallback(
+    (nextVal: number, origin?: { x: number; y: number }) => {
+      const currentMode = activeModeIdRef.current;
+      // Strictly show the atmospheric wavefront overlay ONLY on Liquid Ink (04) and Kelvin Field (06)
+      if (currentMode !== 'liquid-ink' && currentMode !== 'kelvin-field') return;
+      const tone: 'day' | 'gray' | 'night' =
+        nextVal < 0.28 ? 'day' : nextVal > 0.72 ? 'night' : 'gray';
+      const id = Date.now() + Math.random();
+      setApertureWave({
+        id,
+        x: origin ? `${origin.x}px` : '50%',
+        y: origin ? `${origin.y}px` : '22%',
+        tone,
+        style: currentMode === 'liquid-ink' ? 'ink' : 'kelvin',
+      });
+    },
+    []
+  );
+
+  // Clear any active wave immediately if the user navigates to another mode
+  useEffect(() => {
+    if (activeMode.id !== 'liquid-ink' && activeMode.id !== 'kelvin-field') {
+      setApertureWave(null);
+    }
+  }, [activeMode.id]);
+
+  useEffect(() => {
+    if (!apertureWave) return;
+    const timer = window.setTimeout(() => setApertureWave(null), 860);
+    return () => window.clearTimeout(timer);
+  }, [apertureWave]);
+
+  const commitTargetPhi = useCallback(
+    (nextVal: number, origin?: { x: number; y: number }) => {
+      const clamped = Math.max(0, Math.min(1, nextVal));
+      if (Math.abs(targetPhiRef.current - clamped) > 0.14) {
+        triggerApertureWave(clamped, origin);
+      }
+      targetPhiRef.current = clamped;
+      setTargetPhi(clamped);
+      setThemeVersion((v) => v + 1);
+    },
+    [triggerApertureWave]
+  );
 
   useEffect(() => {
     document.documentElement.dataset.theme =
@@ -122,12 +186,13 @@ export default function App() {
   }, [activeThemeIndex]);
 
   const handleToggleDayNight = useCallback(() => {
-    setTargetPhi((prev) => {
-      const next = prev >= 0.5 ? 0 : 1;
-      if (soundEnabled) acousticEngine.playDetent(next >= 0.5);
-      return next;
-    });
-  }, [soundEnabled]);
+    const next = targetPhiRef.current >= 0.5 ? 0 : 1;
+    if (soundEnabled) acousticEngine.playDetent(next >= 0.5);
+    triggerApertureWave(next);
+    targetPhiRef.current = next;
+    setTargetPhi(next);
+    setThemeVersion((v) => v + 1);
+  }, [soundEnabled, triggerApertureWave]);
 
   const handleStepMode = useCallback((delta: number) => {
     setActiveModeIndex(
@@ -166,7 +231,66 @@ export default function App() {
   };
 
   return (
-    <div className="atmo-canvas surface-grain min-h-screen overflow-x-clip">
+    <div className="atmo-canvas surface-grain relative min-h-screen overflow-x-clip">
+      {/* Silky Refractive Wavefront Transition — Strictly active ONLY on Liquid Ink (04) and Kelvin Field (06) */}
+      {apertureWave && (activeMode.id === 'liquid-ink' || activeMode.id === 'kelvin-field') && (
+        <div
+          key={apertureWave.id}
+          aria-hidden="true"
+          data-testid="theme-wavefront-overlay"
+          className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
+        >
+          {/* 1. Ambient Atmosphere Luminance Veil (smooth breathing wash, zero harsh cuts) */}
+          <div
+            className="animate-photonic-veil absolute inset-0"
+            style={{
+              background:
+                apertureWave.tone === 'day'
+                  ? 'radial-gradient(ellipse 90% 70% at 50% 18%, rgba(255, 232, 168, 0.52), rgba(255, 246, 218, 0.14) 58%, transparent 100%)'
+                  : apertureWave.tone === 'night'
+                    ? 'radial-gradient(ellipse 90% 70% at 50% 18%, rgba(64, 104, 238, 0.44), rgba(18, 28, 72, 0.16) 58%, transparent 100%)'
+                    : 'radial-gradient(ellipse 90% 70% at 50% 18%, rgba(224, 214, 198, 0.42), rgba(140, 146, 158, 0.14) 58%, transparent 100%)',
+            }}
+          />
+
+          {/* 2. Volumetric Capillary / Planckian Glow Wash expanding smoothly from click origin */}
+          <div
+            className="animate-photonic-wash absolute h-[76vmax] w-[76vmax] rounded-full"
+            style={{
+              left: apertureWave.x,
+              top: apertureWave.y,
+              background:
+                apertureWave.style === 'kelvin'
+                  ? apertureWave.tone === 'day'
+                    ? 'radial-gradient(circle, rgba(255, 194, 78, 0.42) 0%, rgba(255, 228, 156, 0.24) 36%, rgba(255, 245, 214, 0.08) 58%, rgba(255, 248, 224, 0) 74%)'
+                    : apertureWave.tone === 'night'
+                      ? 'radial-gradient(circle, rgba(96, 156, 255, 0.44) 0%, rgba(56, 108, 232, 0.22) 38%, rgba(92, 186, 255, 0.09) 60%, rgba(12, 18, 42, 0) 74%)'
+                      : 'radial-gradient(circle, rgba(232, 220, 198, 0.38) 0%, rgba(190, 198, 212, 0.18) 40%, rgba(154, 162, 176, 0.06) 62%, rgba(120, 118, 114, 0) 74%)'
+                  : apertureWave.tone === 'day'
+                    ? 'radial-gradient(circle, rgba(255, 234, 178, 0.44) 0%, rgba(255, 244, 214, 0.2) 42%, rgba(255, 250, 235, 0) 72%)'
+                    : apertureWave.tone === 'night'
+                      ? 'radial-gradient(circle, rgba(72, 108, 242, 0.4) 0%, rgba(36, 52, 128, 0.2) 42%, rgba(10, 14, 34, 0) 72%)'
+                      : 'radial-gradient(circle, rgba(212, 206, 198, 0.38) 0%, rgba(146, 150, 162, 0.18) 42%, rgba(96, 100, 112, 0) 72%)',
+            }}
+          />
+
+          {/* 3. Feathered Optical Meniscus Wavefront Crest (soft luminous refraction ridge, no harsh cuts) */}
+          <div
+            className="animate-photonic-meniscus absolute h-[84vmax] w-[84vmax] rounded-full"
+            style={{
+              left: apertureWave.x,
+              top: apertureWave.y,
+              background:
+                apertureWave.tone === 'day'
+                  ? 'radial-gradient(circle, transparent 54%, rgba(255, 212, 118, 0.09) 62%, rgba(255, 248, 224, 0.36) 67.5%, rgba(255, 188, 76, 0.16) 71%, transparent 78%)'
+                  : apertureWave.tone === 'night'
+                    ? 'radial-gradient(circle, transparent 54%, rgba(76, 134, 255, 0.12) 62%, rgba(176, 222, 255, 0.36) 67.5%, rgba(122, 106, 255, 0.18) 71%, transparent 78%)'
+                    : 'radial-gradient(circle, transparent 54%, rgba(206, 198, 186, 0.1) 62%, rgba(248, 246, 240, 0.34) 67.5%, rgba(182, 192, 208, 0.14) 71%, transparent 78%)',
+            }}
+          />
+        </div>
+      )}
+
       {/* Top Bar Contract: 3 clean zones (Brand | Single-line Nav | 1 Primary CTA) */}
       <header className="atmo-header sticky top-0 z-30 border-b backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-8 px-6 lg:px-10">
@@ -238,30 +362,49 @@ export default function App() {
                 <span
                   aria-hidden="true"
                   style={{
-                    width: 'calc(33.333% - 2.66px)',
+                    width: 'calc((100% - 8px) / 3)',
                     transform: `translate3d(${activeThemeIndex * 100}%, 0, 0)`,
-                    transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    transition:
+                      'transform 380ms cubic-bezier(0.22, 1.12, 0.36, 1), box-shadow 320ms ease',
+                    boxShadow: activeThemeAccentGlow,
                   }}
-                  className="atmo-btn-active pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg shadow-sm"
+                  className="atmo-btn-active pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg"
                 />
                 {THEME_STOPS.map((item, idx) => {
                   const active = idx === activeThemeIndex;
+                  const dotColor =
+                    item.id === 'day'
+                      ? '#F59E0B'
+                      : item.id === 'gray'
+                        ? '#C8B9A2'
+                        : '#7C98FF';
                   return (
                     <button
                       key={item.id}
                       type="button"
+                      aria-pressed={active}
                       data-testid={`exhibition-mode-${item.id}`}
-                      onClick={() => {
+                      onClick={(e) => {
                         if (soundEnabled) acousticEngine.playDetent(item.value >= 0.5);
-                        setTargetPhi(item.value);
+                        commitTargetPhi(item.value, { x: e.clientX, y: e.clientY });
                       }}
-                      className={`relative z-10 rounded-lg px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-200 ${
+                      className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 active:scale-[0.96] ${
                         active
                           ? 'text-[var(--atmo-control-active-fg)]'
                           : 'atmo-fg-secondary opacity-80 hover:opacity-100'
                       }`}
                     >
-                      {item.label}
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full transition-transform duration-300"
+                        style={{
+                          backgroundColor: dotColor,
+                          transform: active ? 'scale(1.25)' : 'scale(0.85)',
+                          boxShadow: active ? `0 0 8px ${dotColor}` : 'none',
+                          opacity: active ? 1 : 0.65,
+                        }}
+                      />
+                      <span>{item.label}</span>
                     </button>
                   );
                 })}
@@ -321,9 +464,9 @@ export default function App() {
             <span
               aria-hidden="true"
               style={{
-                width: 'calc(12.5% - 1px)',
+                width: 'calc((100% - 8px) / 8)',
                 transform: `translate3d(${activeModeIndex * 100}%, 0, 0)`,
-                transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+                transition: 'transform 380ms cubic-bezier(0.22, 1.08, 0.36, 1)',
               }}
               className="atmo-btn-active pointer-events-none absolute top-1 bottom-1 left-1 hidden rounded-xl shadow-sm lg:block"
             />
@@ -368,56 +511,64 @@ export default function App() {
               {activeMode.id === 'real-glass' && (
                 <RealGlassMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
               {activeMode.id === 'knob-lamp' && (
                 <KnobLampMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
               {activeMode.id === 'particle-swarm' && (
                 <ParticleSwarmMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
               {activeMode.id === 'liquid-ink' && (
                 <LiquidInkMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
               {activeMode.id === 'drag-sky' && (
                 <DragSkyMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
               {activeMode.id === 'kelvin-field' && (
                 <KelvinFieldMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
               {activeMode.id === 'eclipse-prism' && (
                 <EclipsePrismMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
               {activeMode.id === 'chromatic-prism' && (
                 <ChromaticPrismMode
                   targetPhi={targetPhi}
-                  onChangeTarget={setTargetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
                 />
               )}
@@ -467,8 +618,14 @@ export default function App() {
                     }`}
                   >
                     <div className="flex w-full items-center justify-between">
-                      <span className="font-mono-tabular atmo-accent-text text-xs font-medium">
-                        {m.num}
+                      <span className="inline-flex items-center gap-2 font-mono-tabular atmo-accent-text text-xs font-medium">
+                        <span>{m.num}</span>
+                        {isCurrent && (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 rounded-full bg-[var(--atmo-accent-rim)] shadow-[0_0_8px_var(--atmo-accent-rim)]"
+                          />
+                        )}
                       </span>
                       <ArrowUpRight className="atmo-fg-muted h-3.5 w-3.5 opacity-45 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
                     </div>
@@ -506,7 +663,8 @@ export default function App() {
                 size="hero"
                 syncDocumentTheme={false}
                 targetPhi={targetPhi}
-                onChangeTarget={setTargetPhi}
+                themeVersion={themeVersion}
+                onChangeTarget={commitTargetPhi}
                 fromGlyph="sun"
                 toGlyph="moon"
                 material={material}
@@ -527,29 +685,48 @@ export default function App() {
                 <span
                   aria-hidden="true"
                   style={{
-                    width: 'calc(33.333% - 2.66px)',
+                    width: 'calc((100% - 8px) / 3)',
                     transform: `translate3d(${activeThemeIndex * 100}%, 0, 0)`,
-                    transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    transition:
+                      'transform 380ms cubic-bezier(0.22, 1.12, 0.36, 1), box-shadow 320ms ease',
+                    boxShadow: activeThemeAccentGlow,
                   }}
-                  className="atmo-btn-active pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg shadow-sm"
+                  className="atmo-btn-active pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg"
                 />
                 {THEME_STOPS.map((st, idx) => {
                   const active = idx === activeThemeIndex;
+                  const dotColor =
+                    st.id === 'day'
+                      ? '#F59E0B'
+                      : st.id === 'gray'
+                        ? '#C8B9A2'
+                        : '#7C98FF';
                   return (
                     <button
                       key={st.id}
                       type="button"
-                      onClick={() => {
+                      aria-pressed={active}
+                      onClick={(e) => {
                         if (soundEnabled) acousticEngine.playDetent(st.value >= 0.5);
-                        setTargetPhi(st.value);
+                        commitTargetPhi(st.value, { x: e.clientX, y: e.clientY });
                       }}
-                      className={`relative z-10 rounded-lg px-4 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-200 ${
+                      className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 active:scale-[0.96] ${
                         active
                           ? 'text-[var(--atmo-control-active-fg)]'
                           : 'atmo-fg-secondary opacity-80 hover:opacity-100'
                       }`}
                     >
-                      {st.label}
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full transition-transform duration-300"
+                        style={{
+                          backgroundColor: dotColor,
+                          transform: active ? 'scale(1.25)' : 'scale(0.85)',
+                          boxShadow: active ? `0 0 8px ${dotColor}` : 'none',
+                          opacity: active ? 1 : 0.65,
+                        }}
+                      />
+                      <span>{st.label}</span>
                     </button>
                   );
                 })}
@@ -563,9 +740,9 @@ export default function App() {
                 <span
                   aria-hidden="true"
                   style={{
-                    width: 'calc(33.333% - 2.66px)',
+                    width: 'calc((100% - 8px) / 3)',
                     transform: `translate3d(${activeMaterialIndex * 100}%, 0, 0)`,
-                    transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    transition: 'transform 360ms cubic-bezier(0.22, 1.1, 0.36, 1)',
                   }}
                   className="atmo-btn-active pointer-events-none absolute top-1 bottom-1 left-1 rounded-lg shadow-sm"
                 />

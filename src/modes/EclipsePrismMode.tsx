@@ -7,6 +7,7 @@ import {
   lerp,
   lerpRgb,
   rgbToCss,
+  shouldSuppressSyntheticClick,
   smootherstep,
   stepSpring,
 } from '../engine/spring';
@@ -14,6 +15,7 @@ import { acousticEngine } from '../engine/sound';
 
 interface ModeProps {
   targetPhi: number;
+  themeVersion?: number;
   onChangeTarget: (next: number) => void;
   soundEnabled: boolean;
 }
@@ -51,6 +53,7 @@ const PINHOLE_CRESCENTS = Array.from({ length: 14 }, (_, i) => {
 
 export const EclipsePrismMode: React.FC<ModeProps> = ({
   targetPhi,
+  themeVersion = 0,
   onChangeTarget,
   soundEnabled,
 }) => {
@@ -80,9 +83,17 @@ export const EclipsePrismMode: React.FC<ModeProps> = ({
   }, [onChangeTarget]);
 
   const targetRef = useRef(targetPhi);
+  const lastExternalVersionRef = useRef(themeVersion);
   useEffect(() => {
+    if (themeVersion !== lastExternalVersionRef.current) {
+      lastExternalVersionRef.current = themeVersion;
+      if (autoPlayRef.current) {
+        autoPlayRef.current = false;
+        setAutoPlay(false);
+      }
+    }
     targetRef.current = targetPhi;
-  }, [targetPhi]);
+  }, [targetPhi, themeVersion]);
 
   const springRef = useRef({ value: targetPhi, velocity: 0 });
   const pointerRef = useRef({ nx: 0, ny: 0, targetNx: 0, targetNy: 0, active: false });
@@ -90,7 +101,7 @@ export const EclipsePrismMode: React.FC<ModeProps> = ({
   const dragMovedRef = useRef(false);
   const dragStartXRef = useRef(0);
   const dragStartPhiRef = useRef(targetPhi);
-  const handledPointerRef = useRef(false);
+  const lastPointerCommitRef = useRef(0);
   const autoDirRef = useRef(1);
 
   useEffect(() => {
@@ -642,7 +653,7 @@ export const EclipsePrismMode: React.FC<ModeProps> = ({
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
     if (cancelled) return;
-    handledPointerRef.current = true;
+    lastPointerCommitRef.current = performance.now();
     if (dragMovedRef.current) {
       const settled = Number(clamp(springRef.current.value, 0, 1).toFixed(3));
       if (soundEnabled) acousticEngine.playDetent(settled >= 0.45);
@@ -656,8 +667,7 @@ export const EclipsePrismMode: React.FC<ModeProps> = ({
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
-    if (handledPointerRef.current) {
-      handledPointerRef.current = false;
+    if (shouldSuppressSyntheticClick(lastPointerCommitRef.current, performance.now())) {
       return;
     }
     stopAuto();

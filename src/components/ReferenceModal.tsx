@@ -9,10 +9,10 @@ interface ReferenceModalProps {
 const REFERENCE_CLIPS = [
   {
     id: 'multi',
-    label: '6 Light/Dark Modes Study',
+    label: 'Original 6-Mode Reference',
     src: '/assets/aistudio/SaveTwitter.Net_bI-aySRm0fNw335G__1898p__ebf115ce.mp4',
     summary:
-      'Six distinct light/dark paradigms: Real Optical Glass, Knob-as-Lamp Illumination, Particle Swarm Repaint, Organic Liquid Ink, Drag-the-Sky Diorama, and Kelvin Gravitational Field.',
+      'Original six-mode reference study expanded in Lumina to eight interactive studies: Real Optical Glass, Knob-as-Lamp, Particle Swarm (with Stormbolt), Organic Liquid Ink, Procedural Alpine Fjord Sky, Kelvin Field, Solar Eclipse Transit, and Newtonian Optical Prism.',
   },
   {
     id: 'switch',

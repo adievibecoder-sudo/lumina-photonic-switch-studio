@@ -8,6 +8,7 @@ import {
   lerpRgb,
   resolveSnapTarget,
   rgbToCss,
+  shouldSuppressSyntheticClick,
   smootherstep,
   stepSpring,
 } from '../engine/spring';
@@ -16,6 +17,7 @@ import { acousticEngine } from '../engine/sound';
 
 interface ModeProps {
   targetPhi: number;
+  themeVersion?: number;
   onChangeTarget: (next: number) => void;
   soundEnabled: boolean;
 }
@@ -113,6 +115,7 @@ const SKYLIGHT_STARS = Array.from({ length: 42 }, (_, i) => {
 
 export const KnobLampMode: React.FC<ModeProps> = ({
   targetPhi,
+  themeVersion = 0,
   onChangeTarget,
   soundEnabled,
 }) => {
@@ -146,7 +149,7 @@ export const KnobLampMode: React.FC<ModeProps> = ({
   const targetRef = useRef(targetPhi);
   useEffect(() => {
     targetRef.current = targetPhi;
-  }, [targetPhi]);
+  }, [targetPhi, themeVersion]);
 
   const springRef = useRef({ value: targetPhi, velocity: 0 });
   const isDraggingRef = useRef(false);
@@ -156,7 +159,7 @@ export const KnobLampMode: React.FC<ModeProps> = ({
   const dragVelRef = useRef(0);
   const lastDragPhiRef = useRef(targetPhi);
   const lastDragTimeRef = useRef(0);
-  const handledPointerRef = useRef(false);
+  const lastPointerCommitRef = useRef(0);
 
   const TRACK_W = 300;
   const TRACK_H = 74;
@@ -661,13 +664,12 @@ export const KnobLampMode: React.FC<ModeProps> = ({
           ? 1
           : 0;
     if (soundEnabled) acousticEngine.playDetent(nextTarget >= 0.5);
-    handledPointerRef.current = true;
+    lastPointerCommitRef.current = performance.now();
     onChangeTarget(nextTarget);
   };
 
   const handleClick = () => {
-    if (handledPointerRef.current) {
-      handledPointerRef.current = false;
+    if (shouldSuppressSyntheticClick(lastPointerCommitRef.current, performance.now())) {
       return;
     }
     const next = targetPhi < 0.3 ? 0.5 : targetPhi < 0.8 ? 1 : 0;

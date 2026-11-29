@@ -99,7 +99,14 @@ test('evaluateParticleField has zero dispersion at endpoints and smooth peak at 
   assert.equal(avgEndDisp, 0);
 });
 
-import { kelvinToRgb, computeCardShadowFromLight, computeSkyPalette } from './spring';
+import {
+  kelvinToRgb,
+  computeCardShadowFromLight,
+  computeSkyPalette,
+  phiToThemeRegime,
+  resolveToggleNextPhi,
+  shouldSuppressSyntheticClick,
+} from './spring';
 
 test('kelvinToRgb produces warm amber at 2300K and cool blue-white at 10000K', () => {
   const warm = kelvinToRgb(2300);
@@ -129,3 +136,29 @@ test('computeSkyPalette progresses from High noon to Midnight with aurora and ca
   assert.equal(midnight.auroraOpacity, 1);
   assert.equal(midnight.cabinGlow, 1);
 });
+
+test('phiToThemeRegime maps day, gray, and night bands deterministically', () => {
+  assert.equal(phiToThemeRegime(0), 'light');
+  assert.equal(phiToThemeRegime(0.27), 'light');
+  assert.equal(phiToThemeRegime(0.28), 'gray');
+  assert.equal(phiToThemeRegime(0.5), 'gray');
+  assert.equal(phiToThemeRegime(0.72), 'gray');
+  assert.equal(phiToThemeRegime(0.73), 'dark');
+  assert.equal(phiToThemeRegime(1), 'dark');
+});
+
+test('resolveToggleNextPhi flips reliably from light, gray, and dark states', () => {
+  assert.equal(resolveToggleNextPhi(0), 1);
+  assert.equal(resolveToggleNextPhi(0.49), 1);
+  assert.equal(resolveToggleNextPhi(0.5), 0);
+  assert.equal(resolveToggleNextPhi(0.51), 0);
+  assert.equal(resolveToggleNextPhi(1), 0);
+});
+
+test('shouldSuppressSyntheticClick deduplicates immediate post-pointer clicks without blocking later clicks', () => {
+  assert.equal(shouldSuppressSyntheticClick(1000, 1020), true);
+  assert.equal(shouldSuppressSyntheticClick(1000, 1179), true);
+  assert.equal(shouldSuppressSyntheticClick(1000, 1181), false);
+  assert.equal(shouldSuppressSyntheticClick(0, 50), false);
+});
+

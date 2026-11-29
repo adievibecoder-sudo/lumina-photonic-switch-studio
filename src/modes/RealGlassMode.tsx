@@ -8,6 +8,7 @@ import {
   lerpRgb,
   resolveSnapTarget,
   rgbToCss,
+  shouldSuppressSyntheticClick,
   smootherstep,
   stepSpring,
 } from '../engine/spring';
@@ -16,6 +17,7 @@ import { acousticEngine } from '../engine/sound';
 
 interface ModeProps {
   targetPhi: number;
+  themeVersion?: number;
   onChangeTarget: (next: number) => void;
   soundEnabled: boolean;
 }
@@ -171,6 +173,7 @@ function buildLensLUT(size: number, cornerRadius: number): LensLUT {
 
 export const RealGlassMode: React.FC<ModeProps> = ({
   targetPhi,
+  themeVersion = 0,
   onChangeTarget,
   soundEnabled,
 }) => {
@@ -190,7 +193,7 @@ export const RealGlassMode: React.FC<ModeProps> = ({
   const targetRef = useRef(targetPhi);
   useEffect(() => {
     targetRef.current = targetPhi;
-  }, [targetPhi]);
+  }, [targetPhi, themeVersion]);
 
   const springRef = useRef({ value: targetPhi, velocity: 0 });
   const isDraggingRef = useRef(false);
@@ -201,7 +204,7 @@ export const RealGlassMode: React.FC<ModeProps> = ({
   const lastDragPhiRef = useRef(targetPhi);
   const lastDragTimeRef = useRef(0);
   const pointerRef = useRef({ active: false, nx: 0.42, ny: -0.35 });
-  const handledPointerRef = useRef(false);
+  const lastPointerCommitRef = useRef(0);
 
   const TRACK_W = 468;
   const TRACK_H = 198;
@@ -641,13 +644,12 @@ export const RealGlassMode: React.FC<ModeProps> = ({
         ? 0
         : 1;
     if (soundEnabled) acousticEngine.playDetent(nextTarget >= 0.5);
-    handledPointerRef.current = true;
+    lastPointerCommitRef.current = performance.now();
     onChangeTarget(nextTarget);
   };
 
   const handleClick = () => {
-    if (handledPointerRef.current) {
-      handledPointerRef.current = false;
+    if (shouldSuppressSyntheticClick(lastPointerCommitRef.current, performance.now())) {
       return;
     }
     const next = targetPhi >= 0.5 ? 0 : 1;
