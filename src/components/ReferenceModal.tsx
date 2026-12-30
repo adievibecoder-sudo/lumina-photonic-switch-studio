@@ -8,15 +8,57 @@ interface ReferenceModalProps {
 
 const REFERENCE_CLIPS = [
   {
+    id: 'matchstick',
+    label: 'Matchstick',
+    src: '/assets/aistudio/SaveTwitter.Net_8nDdnIGx0Fe3Jaht__1080p__5bb27ff7.mp4',
+    summary:
+      'Charcoal matte slate with an embossed diamond striker strip, square birchwood matchstick, crimson sulfur head, strike spark fan, dancing flame illumination, and curling smoke plume.',
+  },
+  {
+    id: 'snowflake',
+    label: 'Snowflake',
+    src: '/assets/aistudio/SaveTwitter.Net_iZ7i0V4YQn4gw2gR__2160p___1__287f7f32.mp4',
+    summary:
+      'Warm cream Venetian plaster track with an embossed frosted medallion that flash-freezes into a massive faceted 3D hexagonal ice crystal over frosted winter glass and snowdrifts.',
+  },
+  {
+    id: 'cat-eye',
+    label: 'Cat Eye',
+    src: '/assets/aistudio/SaveTwitter.Net_BgmFnGw9JLbrt31J__1080p__96be85e1.mp4',
+    summary:
+      'Ginger tabby fur toggle with cream rim tufts, vertical slit-to-dilated chartreuse iris, 4-pane studio window reflection, full eyelid blink swap, and 11 ambient glowing creature eyes at night.',
+  },
+  {
+    id: 'lotus-pond',
+    label: 'Lotus Pond',
+    src: '/assets/aistudio/SaveTwitter.Net_8YiaJK9cOD6dlIg8__1080p__a9ff4e6b.mp4',
+    summary:
+      'Brass-rimmed oval water trough on dappled sunlit stone featuring a 42-petal pink lotus that glides left and curls into a warm glowing lantern bud beside a moonlit reflection.',
+  },
+  {
+    id: 'dandelion',
+    label: 'Dandelion',
+    src: '/assets/aistudio/SaveTwitter.Net_oxxbAe7O7KxrT_Gu__1080p__8d135765.mp4',
+    summary:
+      'Sunlit sage-olive hold-to-delete pill with a vermilion liquid progress fill, 148 feathered pappus parachutes scattering in a slate-teal gust, bare spiky calyx head, and Undo rewind.',
+  },
+  {
+    id: 'sunflower',
+    label: 'Sunflower',
+    src: '/assets/aistudio/SaveTwitter.Net_IUlKATSd5lhxMtSi__1080p__2c04c7ba.mp4',
+    summary:
+      'Sculpted porcelain-to-slate pill switch with a 620-seed Fibonacci sunflower that shatters 60 veined petals into drifting fireflies at night and rewinds in golden orbital comet arcs.',
+  },
+  {
     id: 'multi',
-    label: 'Original 6-Mode Reference',
+    label: '6-Mode Ref',
     src: '/assets/aistudio/SaveTwitter.Net_bI-aySRm0fNw335G__1898p__ebf115ce.mp4',
     summary:
-      'Original six-mode reference study expanded in Lumina to eight interactive studies: Real Optical Glass, Knob-as-Lamp, Particle Swarm (with Stormbolt), Organic Liquid Ink, Procedural Alpine Fjord Sky, Kelvin Field, Solar Eclipse Transit, and Newtonian Optical Prism.',
+      'Original six-mode reference study expanded in Lumina to twelve interactive studies.',
   },
   {
     id: 'switch',
-    label: 'Original Tactile Switch',
+    label: 'Tactile Switch',
     src: '/assets/aistudio/SaveTwitter.Net_bAnCnA0V8orpC5kk__2160p__6619eb5a.mp4',
     summary:
       'Recessed matte squircle trough, glowing perimeter filament, and dot-matrix sun-to-crescent particle dispersion.',
@@ -24,7 +66,7 @@ const REFERENCE_CLIPS = [
 ];
 
 export const ReferenceModal: React.FC<ReferenceModalProps> = ({ open, onClose }) => {
-  const [activeClipId, setActiveClipId] = useState<string>('multi');
+  const [activeClipId, setActiveClipId] = useState<string>('cat-eye');
 
   useEffect(() => {
     if (!open) return;

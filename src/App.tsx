@@ -7,10 +7,14 @@ import { RealGlassMode } from './modes/RealGlassMode';
 import { KnobLampMode } from './modes/KnobLampMode';
 import { ParticleSwarmMode } from './modes/ParticleSwarmMode';
 import { LiquidInkMode } from './modes/LiquidInkMode';
-import { DragSkyMode } from './modes/DragSkyMode';
 import { KelvinFieldMode } from './modes/KelvinFieldMode';
 import { EclipsePrismMode } from './modes/EclipsePrismMode';
-import { ChromaticPrismMode } from './modes/ChromaticPrismMode';
+import { SunflowerBloomMode } from './modes/SunflowerBloomMode';
+import { CatEyeMode } from './modes/CatEyeMode';
+import { LotusPondMode } from './modes/LotusPondMode';
+import { DandelionDeleteMode } from './modes/DandelionDeleteMode';
+import { MatchstickMode } from './modes/MatchstickMode';
+import { SnowflakeMode } from './modes/SnowflakeMode';
 import { acousticEngine } from './engine/sound';
 
 const MATERIAL_OPTIONS: Array<{ id: MaterialPreset; label: string }> = [
@@ -30,10 +34,14 @@ type ModeId =
   | 'knob-lamp'
   | 'particle-swarm'
   | 'liquid-ink'
-  | 'drag-sky'
   | 'kelvin-field'
   | 'eclipse-prism'
-  | 'chromatic-prism';
+  | 'sunflower-bloom'
+  | 'cat-eye'
+  | 'lotus-pond'
+  | 'dandelion-delete'
+  | 'matchstick'
+  | 'snowflake';
 
 interface ExhibitionMode {
   id: ModeId;
@@ -73,32 +81,60 @@ const EXHIBITION_MODES: ExhibitionMode[] = [
     caption: 'Fluid wavefront across reading matter',
   },
   {
-    id: 'drag-sky',
-    num: '05',
-    shortLabel: 'Drag Sky',
-    title: 'Drag The Sky',
-    caption: 'Naturalistic 24h alpine fjord & aurora',
-  },
-  {
     id: 'kelvin-field',
-    num: '06',
+    num: '05',
     shortLabel: 'Kelvin Field',
     title: 'Kelvin Gravitational Field',
     caption: 'Planckian gravity dot-matrix field',
   },
   {
     id: 'eclipse-prism',
-    num: '07',
+    num: '06',
     shortLabel: 'Eclipse',
     title: 'Solar Eclipse Transit',
     caption: 'Partial caustics, totality corona & umbra',
   },
   {
-    id: 'chromatic-prism',
+    id: 'sunflower-bloom',
+    num: '07',
+    shortLabel: 'Sunflower',
+    title: 'Heliotrope Sunflower',
+    caption: 'Phyllotaxis petals, 3D burst & firefly rewind',
+  },
+  {
+    id: 'cat-eye',
     num: '08',
-    shortLabel: 'Optical Prism',
-    title: 'Newtonian Optical Prism',
-    caption: 'Real-physics crystal, EM waves & spectrum',
+    shortLabel: 'Cat Eye',
+    title: 'Cosmic Feline Iris',
+    caption: 'Nebula pupil, aurora silk & interactive constellations',
+  },
+  {
+    id: 'lotus-pond',
+    num: '09',
+    shortLabel: 'Lotus Pond',
+    title: 'Kyoto Koi Sanctuary',
+    caption: 'Fresnel springwater, curved koi & 60-petal lotus',
+  },
+  {
+    id: 'dandelion-delete',
+    num: '10',
+    shortLabel: 'Dandelion',
+    title: 'Dandelion Breeze Toggle',
+    caption: 'Day/night seed scatter, twilight crown & cursor breeze',
+  },
+  {
+    id: 'matchstick',
+    num: '11',
+    shortLabel: 'Matchstick',
+    title: 'Strike Matchstick Toggle',
+    caption: 'Diamond striker strip, live flame halo & smoke plume',
+  },
+  {
+    id: 'snowflake',
+    num: '12',
+    shortLabel: 'Snowflake',
+    title: 'Crystal Frost Toggle',
+    caption: 'Plaster frost medallion, flash freeze & 3D ice crystal',
   },
 ];
 
@@ -216,7 +252,7 @@ export default function App() {
         handleStepMode(1);
       } else if (!isSliderFocused && e.key === 'ArrowLeft') {
         handleStepMode(-1);
-      } else if (e.key >= '1' && e.key <= '8') {
+      } else if (e.key >= '1' && e.key <= '9') {
         setActiveModeIndex(Number(e.key) - 1);
       }
     };
@@ -303,7 +339,7 @@ export default function App() {
 
           <nav
             aria-label="Primary navigation"
-            className="atmo-fg-secondary hidden items-center gap-8 text-sm font-medium md:flex"
+            className="atmo-fg-secondary hidden items-center gap-6 text-sm font-medium md:flex"
           >
             <a
               href="#exhibition"
@@ -312,16 +348,46 @@ export default function App() {
               Exhibition
             </a>
             <a
+              href="#sunflower"
+              className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
+            >
+              Sunflower
+            </a>
+            <a
+              href="#cat-eye"
+              className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
+            >
+              Cat Eye
+            </a>
+            <a
+              href="#lotus-pond"
+              className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
+            >
+              Lotus
+            </a>
+            <a
+              href="#dandelion-delete"
+              className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
+            >
+              Dandelion
+            </a>
+            <a
+              href="#matchstick"
+              className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
+            >
+              Match
+            </a>
+            <a
+              href="#snowflake"
+              className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
+            >
+              Snowflake
+            </a>
+            <a
               href="#index"
               className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
             >
               Index
-            </a>
-            <a
-              href="#studio"
-              className="nav-link-glide whitespace-nowrap shrink-0 opacity-85 transition-opacity hover:opacity-100"
-            >
-              Studio
             </a>
           </nav>
 
@@ -345,7 +411,7 @@ export default function App() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div key={activeMode.id} className="animate-title-reveal min-w-0">
               <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
-                {activeMode.num} / 08 · {activeMode.caption}
+                {activeMode.num} / 12 · {activeMode.caption}
               </p>
               <h1 className="font-editorial atmo-fg mt-1 text-3xl font-medium tracking-tight sm:text-[2.35rem] sm:leading-[1.12]">
                 {activeMode.title}
@@ -454,23 +520,12 @@ export default function App() {
             </div>
           </div>
 
-          {/* Single-Row 8-Mode Architectural Dock with Gliding Desktop Active Highlight */}
+          {/* Clean 2x6 Desktop Architectural Dock for 12 Exhibition Modes */}
           <div
             role="tablist"
             aria-label="Select light and dark mode experience"
-            className="atmo-control-track relative mt-4 grid w-full grid-cols-2 rounded-2xl border p-1 sm:grid-cols-4 lg:grid-cols-8"
+            className="atmo-control-track relative mt-4 grid w-full grid-cols-3 gap-1 rounded-2xl border p-1 sm:grid-cols-4 lg:grid-cols-6"
           >
-            {/* Gliding Active Pill Indicator (desktop single-row) */}
-            <span
-              aria-hidden="true"
-              style={{
-                width: 'calc((100% - 8px) / 8)',
-                transform: `translate3d(${activeModeIndex * 100}%, 0, 0)`,
-                transition: 'transform 380ms cubic-bezier(0.22, 1.08, 0.36, 1)',
-              }}
-              className="atmo-btn-active pointer-events-none absolute top-1 bottom-1 left-1 hidden rounded-xl shadow-sm lg:block"
-            />
-
             {EXHIBITION_MODES.map((m, idx) => {
               const active = idx === activeModeIndex;
               return (
@@ -484,9 +539,9 @@ export default function App() {
                     if (soundEnabled) acousticEngine.playPressDown();
                     setActiveModeIndex(idx);
                   }}
-                  className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-200 ${
+                  className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 ${
                     active
-                      ? 'atmo-btn-active lg:bg-transparent lg:text-[var(--atmo-control-active-fg)]'
+                      ? 'atmo-btn-active shadow-sm'
                       : 'atmo-fg-secondary opacity-80 hover:opacity-100'
                   }`}
                 >
@@ -540,14 +595,6 @@ export default function App() {
                   soundEnabled={soundEnabled}
                 />
               )}
-              {activeMode.id === 'drag-sky' && (
-                <DragSkyMode
-                  targetPhi={targetPhi}
-                  themeVersion={themeVersion}
-                  onChangeTarget={commitTargetPhi}
-                  soundEnabled={soundEnabled}
-                />
-              )}
               {activeMode.id === 'kelvin-field' && (
                 <KelvinFieldMode
                   targetPhi={targetPhi}
@@ -564,12 +611,70 @@ export default function App() {
                   soundEnabled={soundEnabled}
                 />
               )}
-              {activeMode.id === 'chromatic-prism' && (
-                <ChromaticPrismMode
+              {activeMode.id === 'sunflower-bloom' && (
+                <SunflowerBloomMode
                   targetPhi={targetPhi}
                   themeVersion={themeVersion}
                   onChangeTarget={commitTargetPhi}
                   soundEnabled={soundEnabled}
+                  syncDocumentTheme
+                  variant="stage"
+                  testIdPrefix="stage-sunflower"
+                />
+              )}
+              {activeMode.id === 'cat-eye' && (
+                <CatEyeMode
+                  targetPhi={targetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
+                  soundEnabled={soundEnabled}
+                  syncDocumentTheme
+                  variant="stage"
+                  testIdPrefix="stage-cat-eye"
+                />
+              )}
+              {activeMode.id === 'lotus-pond' && (
+                <LotusPondMode
+                  targetPhi={targetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
+                  soundEnabled={soundEnabled}
+                  syncDocumentTheme
+                  variant="stage"
+                  testIdPrefix="stage-lotus-pond"
+                />
+              )}
+              {activeMode.id === 'dandelion-delete' && (
+                <DandelionDeleteMode
+                  targetPhi={targetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
+                  soundEnabled={soundEnabled}
+                  syncDocumentTheme
+                  variant="stage"
+                  testIdPrefix="stage-dandelion"
+                />
+              )}
+              {activeMode.id === 'matchstick' && (
+                <MatchstickMode
+                  targetPhi={targetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
+                  soundEnabled={soundEnabled}
+                  syncDocumentTheme
+                  variant="stage"
+                  testIdPrefix="stage-matchstick"
+                />
+              )}
+              {activeMode.id === 'snowflake' && (
+                <SnowflakeMode
+                  targetPhi={targetPhi}
+                  themeVersion={themeVersion}
+                  onChangeTarget={commitTargetPhi}
+                  soundEnabled={soundEnabled}
+                  syncDocumentTheme
+                  variant="stage"
+                  testIdPrefix="stage-snowflake"
                 />
               )}
             </div>
@@ -581,21 +686,202 @@ export default function App() {
               {activeMode.num} · {activeMode.shortLabel}
             </span>
             <span className="font-mono-tabular whitespace-nowrap shrink-0 opacity-70">
-              Space toggle · ← → switch · 1–8 jump
+              Space toggle · ← → switch · 1–9 jump
             </span>
           </div>
         </section>
 
-        {/* Section 2: Clean 4x2 Visual Gallery Index (Zero Text Clutter) */}
+        {/* Dedicated New Section: Heliotrope Sunflower Day/Night Toggle */}
+        <section id="sunflower" className="atmo-border border-t py-16 lg:py-24">
+          <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
+                  New Study · 09 · Botanical Toggle
+                </p>
+                <h2 className="font-editorial atmo-fg mt-1.5 text-2xl font-medium tracking-tight text-balance sm:text-[2.1rem]">
+                  Heliotrope Sunflower
+                </h2>
+              </div>
+              <p className="atmo-fg-secondary max-w-md text-xs leading-relaxed sm:text-sm">
+                Click or drag the bloom across its sculpted porcelain trough to shatter its golden
+                florets into fireflies, then rewind into a clockwise dawn bloom.
+              </p>
+            </div>
+
+            <SunflowerBloomMode
+              targetPhi={targetPhi}
+              themeVersion={themeVersion}
+              onChangeTarget={commitTargetPhi}
+              soundEnabled={soundEnabled}
+              syncDocumentTheme={false}
+              variant="section"
+              testIdPrefix="section-sunflower"
+            />
+          </div>
+        </section>
+
+        {/* Dedicated New Section: Cat Eye Blink Day/Night Toggle */}
+        <section id="cat-eye" className="atmo-border border-t py-16 lg:py-24">
+          <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
+                  New Study · 10 · Tactile Fur Toggle
+                </p>
+                <h2 className="font-editorial atmo-fg mt-1.5 text-2xl font-medium tracking-tight text-balance sm:text-[2.1rem]">
+                  Cosmic Feline Iris
+                </h2>
+              </div>
+              <p className="atmo-fg-secondary max-w-md text-xs leading-relaxed sm:text-sm">
+                Click to blink the tabby eyelids shut into a swirling nebula iris wrapped in
+                emerald-indigo aurora silk, interactive constellations, and dew-tipped whiskers.
+              </p>
+            </div>
+
+            <CatEyeMode
+              targetPhi={targetPhi}
+              themeVersion={themeVersion}
+              onChangeTarget={commitTargetPhi}
+              soundEnabled={soundEnabled}
+              syncDocumentTheme={false}
+              variant="section"
+              testIdPrefix="section-cat-eye"
+            />
+          </div>
+        </section>
+
+        {/* Dedicated New Section: Lotus Pond Day/Night Toggle */}
+        <section id="lotus-pond" className="atmo-border border-t py-16 lg:py-24">
+          <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
+                  New Study · 11 · Kyoto Koi Sanctuary
+                </p>
+                <h2 className="font-editorial atmo-fg mt-1.5 text-2xl font-medium tracking-tight text-balance sm:text-[2.1rem]">
+                  Lotus Pond Sanctuary
+                </h2>
+              </div>
+              <p className="atmo-fg-secondary max-w-md text-xs leading-relaxed sm:text-sm">
+                Click anywhere on the travertine basin to ripple across refracted river pebbles and
+                swimming koi as the 60-petal lotus glides along a wake into a moonlit lantern bud.
+              </p>
+            </div>
+
+            <LotusPondMode
+              targetPhi={targetPhi}
+              themeVersion={themeVersion}
+              onChangeTarget={commitTargetPhi}
+              soundEnabled={soundEnabled}
+              syncDocumentTheme={false}
+              variant="section"
+              testIdPrefix="section-lotus-pond"
+            />
+          </div>
+        </section>
+
+        {/* Dedicated New Section: Dandelion Day/Night Breeze Toggle */}
+        <section id="dandelion-delete" className="atmo-border border-t py-16 lg:py-24">
+          <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
+                  New Study · 12 · Botanical Breeze Toggle
+                </p>
+                <h2 className="font-editorial atmo-fg mt-1.5 text-2xl font-medium tracking-tight text-balance sm:text-[2.1rem]">
+                  Dandelion Breeze Toggle
+                </h2>
+              </div>
+              <p className="atmo-fg-secondary max-w-md text-xs leading-relaxed sm:text-sm">
+                Click to glide from a sunlit 260-floret meadow clock into a sculpted twilight crown
+                as a sunset-amber gust scatters 3D tumbling parachutes you can part with your cursor.
+              </p>
+            </div>
+
+            <DandelionDeleteMode
+              targetPhi={targetPhi}
+              themeVersion={themeVersion}
+              onChangeTarget={commitTargetPhi}
+              soundEnabled={soundEnabled}
+              syncDocumentTheme={false}
+              variant="section"
+              testIdPrefix="section-dandelion"
+            />
+          </div>
+        </section>
+
+        {/* Dedicated New Section: Matchstick Strike Light/Dark Toggle */}
+        <section id="matchstick" className="atmo-border border-t py-16 lg:py-24">
+          <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
+                  New Study · 11 · Tactile Flame Toggle
+                </p>
+                <h2 className="font-editorial atmo-fg mt-1.5 text-2xl font-medium tracking-tight text-balance sm:text-[2.1rem]">
+                  Strike Matchstick Toggle
+                </h2>
+              </div>
+              <p className="atmo-fg-secondary max-w-md text-xs leading-relaxed sm:text-sm">
+                Drag-strike the crimson phosphorus matchstick across the embossed diamond strip to
+                ignite a shower of sparks, glowing flame halo, and curling extinguish smoke.
+              </p>
+            </div>
+
+            <MatchstickMode
+              targetPhi={targetPhi}
+              themeVersion={themeVersion}
+              onChangeTarget={commitTargetPhi}
+              soundEnabled={soundEnabled}
+              syncDocumentTheme={false}
+              variant="section"
+              testIdPrefix="section-matchstick"
+            />
+          </div>
+        </section>
+
+        {/* Dedicated New Section: Snowflake Crystal Freeze/Thaw Toggle */}
+        <section id="snowflake" className="atmo-border border-t py-16 lg:py-24">
+          <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
+                  New Study · 12 · Crystalline Frost Toggle
+                </p>
+                <h2 className="font-editorial atmo-fg mt-1.5 text-2xl font-medium tracking-tight text-balance sm:text-[2.1rem]">
+                  Crystal Frost Toggle
+                </h2>
+              </div>
+              <p className="atmo-fg-secondary max-w-md text-xs leading-relaxed sm:text-sm">
+                Click to blast a deep winter frost shockwave across the ivory plaster as the
+                embossed snow medallion blossoms into a faceted 3D crystal snowflake amid drifting
+                snowfall.
+              </p>
+            </div>
+
+            <SnowflakeMode
+              targetPhi={targetPhi}
+              themeVersion={themeVersion}
+              onChangeTarget={commitTargetPhi}
+              soundEnabled={soundEnabled}
+              syncDocumentTheme={false}
+              variant="section"
+              testIdPrefix="section-snowflake"
+            />
+          </div>
+        </section>
+
+        {/* Section 2: Clean 4x3 Visual Gallery Index (Zero Text Clutter) */}
         <section id="index" className="atmo-border border-t py-16 lg:py-20">
           <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="font-mono-tabular atmo-fg-muted text-[11px] tracking-[0.14em] uppercase">
-                  Curated Collection · 08
+                  Curated Collection · 12
                 </p>
                 <h2 className="font-editorial atmo-fg mt-1.5 text-2xl font-medium tracking-tight sm:text-3xl">
-                  Eight studies in light
+                  Twelve studies in light
                 </h2>
               </div>
               <span className="font-mono-tabular atmo-fg-muted text-xs opacity-75">
@@ -603,7 +889,7 @@ export default function App() {
               </span>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {EXHIBITION_MODES.map((m, idx) => {
                 const isCurrent = idx === activeModeIndex;
                 return (
@@ -774,7 +1060,7 @@ export default function App() {
 
       <footer className="atmo-border border-t py-8">
         <div className="atmo-fg-muted mx-auto flex max-w-[1240px] flex-col items-center justify-between gap-3 px-6 text-xs sm:flex-row lg:px-10">
-          <p className="font-editorial text-sm">Lumina · Eight continuous studies in light</p>
+          <p className="font-editorial text-sm">Lumina · Twelve continuous studies in light</p>
           <button
             type="button"
             onClick={() => setReferenceOpen(true)}
